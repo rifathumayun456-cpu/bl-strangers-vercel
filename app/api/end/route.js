@@ -1,0 +1,3 @@
+import { redis } from '@/lib/redis'; import { profileFor,json } from '@/lib/server';
+export const runtime='nodejs';
+export async function POST(req:Request){try{const me=await profileFor(req);if(!me)return json({ok:true});const r=redis();const roomId=await r.get<string>(`bl:roomof:${me.id}`);await r.zrem('bl:queue',me.id);if(roomId){const room=await r.get<{a:string;b:string}>(`bl:room:${roomId}`);if(room){await r.set(`bl:room:${roomId}`,{...room,status:'ended',endedAt:Date.now()},{ex:300});for(const id of [room.a,room.b]){await r.del(`bl:roomof:${id}`,`bl:partner:${id}`,`bl:lock:${id}`)}}}return json({ok:true});}catch{return json({ok:false},500)}}
