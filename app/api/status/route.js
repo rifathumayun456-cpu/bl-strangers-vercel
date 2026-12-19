@@ -1,0 +1,3 @@
+import { redis } from '@/lib/redis'; import { profileFor,json,type Profile } from '@/lib/server';
+export const runtime='nodejs';
+export async function GET(req:Request){try{const me=await profileFor(req);if(!me)return json({error:'Session expired'},401);const r=redis();const roomId=await r.get<string>(`bl:roomof:${me.id}`);if(!roomId)return json({status:'waiting'});const room=await r.get<{a:string;b:string;status:string}>(`bl:room:${roomId}`);if(!room||room.status!=='active')return json({status:'ended'});const otherId=room.a===me.id?room.b:room.a;const p=await r.get<Profile>(`bl:user:${otherId}`);return json({status:'matched',roomId,partner:p?{id:p.id,alias:p.alias,department:p.department,subject:p.subject}:null});}catch{return json({error:'Status পাওয়া যায়নি'},500)}}
