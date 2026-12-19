@@ -1,0 +1,3 @@
+import { redis } from '@/lib/redis'; import { profileFor,json,norm } from '@/lib/server';
+export const runtime='nodejs';
+export async function POST(req:Request){try{const me=await profileFor(req);if(!me)return json({error:'Session expired'},401);const {reason}=await req.json();const why=norm(reason,300);if(!why)return json({error:'রিপোর্টের কারণ লিখুন।'},400);const r=redis();const roomId=await r.get<string>(`bl:roomof:${me.id}`);const report={id:crypto.randomUUID(),reporter:me.id,roomId:roomId||null,reason:why,createdAt:Date.now()};await r.lpush('bl:reports',JSON.stringify(report));await r.ltrim('bl:reports',0,999);return json({ok:true});}catch{return json({error:'Report জমা হয়নি'},500)}}
